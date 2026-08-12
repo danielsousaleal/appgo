@@ -2,13 +2,62 @@ package main
 
 import (
 	"bufio"
+	"database/sql"
 	"fmt"
+	"log"
 	"os"
-	"ncruces/go-sqlite3/driver"
-	"ncruces/go-sqlite3/embed"
+	"time"
+	_ "github.com/ncruces/go-sqlite3/driver"
 )
 
+type User struct {
+	ID int
+	Nome string
+	Email string
+	Status string
+	Created time.Time
+}
+
+type Dependent struct {
+	ID int
+	User int
+	Name string
+	Kind string
+	Brith time.Time
+}
+
 func main() {
+	db, err := sql.Open("sqlite3", "banco.db")
+
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	defer db.Close()
+
+	db.Exec(`
+	CREATE TABLE IF NOT EXISTS users (
+		id      INTEGER PRIMARY KEY AUTOINCREMENT,
+		name    TEXT    NOT NULL,
+		email   TEXT    NOT NULL UNIQUE,
+		status  TEXT    NOT NULL DEFAULT 'active'
+						CHECK (status IN ('active','inactive')),
+		created TEXT    NOT NULL
+	);
+
+	CREATE TABLE IF NOT EXISTS dependents (
+		id     INTEGER PRIMARY KEY AUTOINCREMENT,
+		user   INTEGER NOT NULL REFERENCES users(id),
+		name   TEXT    NOT NULL,
+		kind   TEXT    NOT NULL
+					CHECK (kind IN ('spouse','child','parent','other')),
+		birth  TEXT    NOT NULL
+	);
+
+	`)
+
+
+
 	scanner := bufio.NewScanner(os.Stdin)
 	for {
 		comandos := []string{"help", "?", "exit", "ajuda"}
